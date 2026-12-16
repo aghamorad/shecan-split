@@ -1,30 +1,32 @@
 # Shecan Split — Shadowrocket config
 
-A Shadowrocket config for Iran that lets **Shecan DNS** handle *sanctioned* sites (Google/Antigravity, ChatGPT, GitHub, Steam…) while your **VPN** handles *filtered* sites (Instagram, X, YouTube…).
+A Shadowrocket config for Iran that sends **Shecan-covered domains** DIRECT (through Shecan DNS) and everything else through your **VPN**.
 
-## The problem
+## What Shecan can and cannot do
 
-Two different walls:
+Shecan is a **DNS resolver only**. It hands out the real IP for sanctioned sites (Google, GitHub, OpenAI…) that Iran's DNS would otherwise poison. It does **not** proxy traffic.
 
-- **Filtered** — blocked from Iran's side (Instagram, X, YouTube…). A VPN fixes this.
-- **Sanctioned** — blocked from the provider's side (Google, OpenAI, GitHub…). A VPN fixes this too, *except* when the VPN's exit IP is still geolocated to Iran, which is common for Iranian VPN nodes.
-
-Shecan DNS clears the sanctioned wall by handing out its own proxy IPs — but only to queries coming from an Iranian IP. Turn on a VPN and Shadowrocket takes DNS over, so Shecan never gets asked.
+- **DNS-blocked sites** (GitHub, PyPI, HuggingFace, Google Search, ChatGPT…) → work DIRECT via Shecan. ✅
+- **IP-blocked sites** (Google AI Studio, Gemini, Google Cloud, Claude, GitLab, Udemy, Trello, Miro, Cursor, Envato…) → the provider looks at your Iranian IP and returns `403` / "unavailable in your region". Shecan cannot fix these — they must go through the VPN. ❌
 
 ## What this config does
 
 - Sets Shadowrocket's DNS to Shecan (`178.22.122.100`, `185.51.200.2`).
-- Sends ~600 Shecan-covered domains **DIRECT** (they never touch the VPN, so Shecan's DNS answers apply).
+- Sends ~500 Shecan-covered domains **DIRECT** (they never touch the VPN, so Shecan's DNS answers apply).
+- Sends the ~100 domains that geo-block Iran **PROXY** (via the VPN), even though they appear in the Shecan list.
 - Sends everything else through the **VPN** (`FINAL,PROXY`).
-- Falls back to the proxy if a DIRECT domain fails to resolve (`dns-direct-fallback-proxy = true`) — no leaks.
+- Falls back to the proxy if a DIRECT domain fails to resolve (`dns-direct-fallback-proxy = true`).
 
 ## Use
 
 1. Shadowrocket → **Config** → **+** → **Import from file** → pick `Shecan-Split.conf` → **Use config**.
 2. Connect the VPN as usual.
 
+## Rebuilding
+
+`python3 build.py` re-fetches the community [shecanak](https://github.com/yjavaherian/shecanak) list, applies the curated extras and the `GEO_BLOCKED` override, and writes `Shecan-Split.conf`. The `GEO_BLOCKED` set is the list of domains that must go through the VPN because they geo-block Iranian IPs (or that Shecan returns Iran's `10.10.34.x` block IP for).
+
 ## Notes
 
-- The domain list is Shecan's own site categories (AI, games, dev tools) plus the community [shecanak](https://github.com/yjavaherian/shecanak) list.
-- If Antigravity still says "location isn't supported", the node's exit IP is what Google reads — switch to a 🇩🇪/🇳🇱/🇬🇧/🇺🇸 node.
+- If a site still says "unavailable in your region" while on PROXY, the VPN node's exit IP is what the site reads — switch to a 🇩🇪/🇳🇱/🇬🇧/🇺🇸 node.
 - Not affiliated with Shecan.

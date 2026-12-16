@@ -22,6 +22,36 @@ adobe.com adobelogin.com unity.com unity3d.com
 """.split()
 
 
+GEO_BLOCKED = set()
+for _line in """
+# Google Cloud / Google frontend geo-blocks Iranian IPs ("403 - your client does not
+# have permission to get URL / from this server"), so these must go through the VPN.
+ai.google ai.google.dev aistudio.google.com api.daily.dev business.google.com
+classroom.google.com cloud.google.com codecov.io conan.io design.google.com
+developer.chrome.com developers.google.com firebase.google.com flow.google.com
+fuchsia.dev gcr.io gemini.google.com generativelanguage.googleapis.com gitpod.io
+godoc.org golang.org grow.google hex.pm ipinfo.io issuetracker.google.com k8s.io
+libraries.io linuxquestions.org lit.dev notebook.google.com notebooklm.google.com
+one.google.com openreview.net overleaf.com payments.google.com pub.dev
+registry.k8s.io schema.org sentry.io serverpilot.io siteground.com
+tagmanager.google.com toggl.com victoriametrics.com wandb.ai web.dev
+# Other services that refuse Iranian IPs (403 / 451 / "unavailable in your region")
+claude.ai cursor.com cursor.sh miro.com invis.io invisionapp.com segment.com
+registry.terraform.io coursehero.com gitlab.com moz.com udemy.com upwork.com
+trello.com godbolt.org grabcad.com bestbuy.com mailchimp.com unity3d.com
+origin.com microchip.com google.qualtrics.com convertio.me coreldraw.com
+nvcr.io swaggerhub.com teamviewer.com 3docean.net audiojungle.net codecanyon.net
+envato.com graphicriver.net photodune.net themeforest.net videohive.net
+hetzner.company launchpad.net redis.io altn.com leech.com
+# Shecan itself returns Iran's block IP (10.10.34.x) for these
+adservice.google.com bit.ly coinbase.com curd.io dns.google dns.google.com
+igdb.com is.gd justpaste.it metasploit.com openvpn.net sites.google.com
+softonic.com terrytao.wordpress.com tinyurl.com unsplash.com wtfismyip.com
+""".splitlines():
+    _line = _line.strip()
+    if _line and not _line.startswith("#"):
+        GEO_BLOCKED.update(_line.split())
+
 def load_domains():
     raw = urllib.request.urlopen(SRC, timeout=30).read().decode("utf-8", "ignore")
     doms = set()
@@ -56,7 +86,7 @@ always-reject-url-rewrite = false
 
 
 def build():
-    doms = load_domains()
+    doms = sorted(set(load_domains()) - GEO_BLOCKED)
     lines = [
         "# Shecan Split — Shadowrocket config",
         "# Shecan-covered (sanctioned) domains: DIRECT via Shecan DNS (178.22.122.100 / 185.51.200.2)",
@@ -67,6 +97,8 @@ def build():
         "# --- Shecan-handled domains: bypass the VPN ---",
     ]
     lines += [f"DOMAIN-SUFFIX,{d},DIRECT" for d in doms]
+    lines += ["", "# --- geo-blocked by the service (Iran IP) → must use the VPN ---"]
+    lines += [f"DOMAIN-SUFFIX,{d},PROXY" for d in sorted(GEO_BLOCKED)]
     lines += [
         "",
         "# --- local/private ---",
